@@ -1,0 +1,19 @@
+# Maven build outputs
+target/
+*.war
+*.ear
+*.class
+
+# Local DB credentials (if added later, keep local passwords untracked)
+# src/main/resources/db.properties
+
+# NetBeans / IDE local files
+nbproject/private/
+nb-configuration.xml.bak
+.idea/
+.vscode/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
