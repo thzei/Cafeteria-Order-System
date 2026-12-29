@@ -4,8 +4,8 @@ target/
 *.ear
 *.class
 
-# Local DB credentials (if added later, keep local passwords untracked)
-# src/main/resources/db.properties
+# Local DB credentials (never commit personal MySQL passwords)
+src/main/resources/db.properties
 
 # NetBeans / IDE local files
 nbproject/private/

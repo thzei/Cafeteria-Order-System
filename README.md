@@ -64,3 +64,33 @@ Shared folders: `com.cafeteria.model` (shared entities) and `com.cafeteria.util`
 ### Main Repo Lead (Repo Owner)
 - Reviews and merges the 7 team PRs into `develop` in order (**Phase 1 → Phase 2 → Phase 3**).
 - Merges **`develop` → `main`** after Phase 4 end-to-end QA.
+
+---
+
+## Database Guide (MySQL 8 / XAMPP)
+
+- **One shared database:** All 7 teams use **`cafeteria_db`** (do **not** create separate databases).
+- **One shared connection class:** All teams reuse **`com.cafeteria.util.DBConnection`** (`DBConnection.getConnection()`) — do **not** create another `DBConnection.java` inside your package.
+- **Local password setup (XAMPP vs MySQL 8):**
+  Default password in `DBConnection.java` is `123456`. If your laptop uses a different password (e.g., empty password on XAMPP), create `src/main/resources/db.properties` (gitignored so it won't affect teammates):
+  ```properties
+  db.url=jdbc:mysql://localhost:3306/cafeteria_db?sslMode=DISABLED&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Kuala_Lumpur
+  db.user=root
+  db.password=
+  ```
+
+### How Your Team Sends Your Database to GitHub
+1. **Export only your team's tables** from `cafeteria_db`:
+   - **phpMyAdmin (XAMPP):** Open `cafeteria_db` → **Export** → **Custom** → select only your team's tables → Format: `SQL` → check **Add `CREATE TABLE IF NOT EXISTS`** → **Export**.
+   - **MySQL Workbench:** **Server → Data Export** → select `cafeteria_db` → check only your team's tables → **Export to Self-Contained File**.
+2. **Save the `.sql` file inside `database/`** using your team's filename (so teams don't overwrite each other):
+   - `database/auth_users.sql` (Edler) · `database/haikal_vendor.sql` · `database/awliya_order.sql` · `database/hasya_payment.sql` · `database/afif_analytics.sql` · `database/mirzan_venue.sql` · `database/azfar_engagement.sql`
+3. Make sure the top of your `.sql` file includes:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS cafeteria_db;
+   USE cafeteria_db;
+   ```
+4. **Commit & Push** the `.sql` file in NetBeans along with your PR to `develop`.
+
+### How Other Teams Import Updates
+After pulling `develop`, import the `.sql` files in `database/` via **phpMyAdmin → Import** or **MySQL Workbench → Run SQL Script** in phase order (**Phase 1 first** such as `auth_users.sql`, then Phase 2, then Phase 3).
