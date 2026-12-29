@@ -1,40 +1,67 @@
 # Cafeteria Order System (CSC584 Group Project)
 
-Starter **Apache NetBeans 25 Maven Jakarta EE 11 Web Application** container (`gfv800ee11` / GlassFish 8, Java 17 target, `mysql-connector-j` included in `pom.xml`).
+Shared **Apache NetBeans 25 Maven Jakarta EE 11 Web Application** (`GlassFish 8`, `JDK 17+`, `MySQL 8 / XAMPP`, `mysql-connector-j` included in `pom.xml`).
 
-## Prerequisites
-- **JDK 17+**
-- **Apache NetBeans 25** (bundled Maven downloads dependencies automatically)
-- **Eclipse GlassFish 8.0**
+Repository: `https://github.com/thzei/Cafeteria-Order-System.git`
 
-## Setup for Every Teammate
-1. **Clone & create your branch from `develop`:**
-   ```bash
-   git clone <YOUR_GITHUB_REPO_URL>
-   cd "Cafeteria Order System"
-   git checkout develop
-   git checkout -b <your-branch-name>
-   git push -u origin <your-branch-name>
-   ```
-2. **Open in NetBeans 25:** **File → Open Project** → select this folder.
-3. **Run (`F6`)** to verify GlassFish 8 deploys `/CafeteriaOrderSystem/`.
+---
 
-## Team Module Ownership & Merge Order
+## Team Branches, Folders & Merge Phases
 
-| Member | Branch | Java Package | JSP Folder | Merge Phase |
-| :--- | :--- | :--- | :--- | :--- |
-| Edler Miroslav Edward * | `edler` | `com.cafeteria.auth` | `webapp/auth/` | Phase 1 |
-| Awang Haikal bin Hasmadi | `haikal` | `com.cafeteria.vendor` | `webapp/vendor/` | Phase 1 (Catalog) + Phase 3 (Inventory) |
-| Awliya Quwaidir bin Alias | `awliya` | `com.cafeteria.order` | `webapp/order/` | Phase 1 (Tables) + Phase 2 (Cart/Order) |
-| Hasya Damia Husna binti Mazrul | `hasya` | `com.cafeteria.payment` | `webapp/payment/` | Phase 2 |
-| Afif Firdaus bin Tamizi * | `afif` | `com.cafeteria.analytics` | `webapp/analytics/` | Phase 3 |
-| Mirzan bin Bolhasan | `mirzan` | `com.cafeteria.venue` | `webapp/venue/` | Phase 3 |
-| Muhamad Azfar Aniq bin Saffery | `azfar` | `com.cafeteria.engagement` | `webapp/engagement/` | Phase 3 |
+7 teams (3–4 members per team). Each team shares **one persistent branch**.
 
-Shared packages: `com.cafeteria.model` (shared entities) and `com.cafeteria.util` (shared helpers).
+| Team Lead | Branch | Java Package | JSP Folder | Extends / Needs | Merge Phase |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Edler \* | `edler` | `com.cafeteria.auth` | `webapp/auth/` | None (Foundation) | Phase 1 |
+| Haikal | `haikal` | `com.cafeteria.vendor` | `webapp/vendor/` | Catalog: None; Inv: Order | Phase 1 (Catalog) & Phase 3 (Inventory) |
+| Awliya | `awliya` | `com.cafeteria.order` | `webapp/order/` | User, Vendor, MenuItem | Phase 1 (Tables) & Phase 2 (Cart/Order) |
+| Hasya | `hasya` | `com.cafeteria.payment` | `webapp/payment/` | Order, User | Phase 2 |
+| Afif \* | `afif` | `com.cafeteria.analytics` | `webapp/analytics/` | Order, MenuItem, User | Phase 3 |
+| Mirzan | `mirzan` | `com.cafeteria.venue` | `webapp/venue/` | MenuItem, DiningTable | Phase 3 |
+| Azfar | `azfar` | `com.cafeteria.engagement` | `webapp/engagement/` | Order, User | Phase 3 |
 
-## Team GitHub Rules
-- **1 persistent branch per member** branched off `develop`. Do **not** delete your branch after merging a PR.
-- **Use `@WebServlet("/module/action")` annotations** instead of editing `WEB-INF/web.xml` to avoid merge conflicts.
-- **Stay inside your own Java package and JSP folder.**
-- **Syncing before Phase 2/3 PRs:** run `git fetch origin` then `git merge origin/develop`.
+Shared folders: `com.cafeteria.model` (shared entities) and `com.cafeteria.util` (shared utilities).
+
+---
+
+## First-Time Setup in NetBeans 25 (Every Student — Do Once)
+
+1. **Accept the GitHub Collaborator invite** (check your email or visit the repo page).
+2. **Create a GitHub Personal Access Token (Classic):**
+   - Go to https://github.com/settings/tokens → **Generate new token (classic)**.
+   - Check **`repo`** → **Generate token** → copy the `ghp_...` token.
+   - Use this token as your **Password** in NetBeans (not your GitHub account password).
+3. **Clone the repo in NetBeans 25:**
+   - **Team → Git → Clone...**
+   - **Repository URL:** `https://github.com/thzei/Cafeteria-Order-System.git`
+   - **User:** your GitHub username · **Password:** your `ghp_...` token · check **Save Password** → **Next**.
+   - Select **`develop`** (and `main`) → set **Checkout Branch** to **`develop`** → **Finish** → **Open Project**.
+4. **Switch to your team's branch** (lowercase name from the table above):
+   - If the branch already exists on GitHub: **Git → Branch/Tag → Switch to Branch...** → pick `<team-branch>`.
+   - If not yet created: **Git → Branch/Tag → Create Branch...** → `Revision: develop`, check **Checkout Created Branch** → **Create**.
+   - **Never code directly on `main` or `develop`.**
+5. Press **Run (`F6`)** to confirm GlassFish 8 deploys `/CafeteriaOrderSystem/`.
+
+---
+
+## How We Work (2-Tier Rules)
+
+### Team Members (3–4 per team)
+- **Code only inside your team's Java package & JSP folder.** Split files by layer (Model/DAO, Servlets, JSPs) so teammates don't edit the same file.
+- **Use `@WebServlet("/module/action")` annotations** — do **not** edit `WEB-INF/web.xml`.
+- **Daily sync:** Always click **Git → Remote → Pull...** before coding/pushing; to upload your work, click **Git → Commit...** then **Git → Remote → Push...** (select only your team branch).
+- Never commit `target/` or personal DB passwords.
+
+### Team Leaders (7 Leads)
+- When your phase milestone compiles and runs cleanly, push and open a Pull Request on GitHub:
+  **`base: develop` ← `compare: <team-branch>`** (do **not** delete the branch after merging).
+- After another team merges into `develop`, sync your team branch in NetBeans:
+  1. Commit local changes first.
+  2. **Git → Remote → Fetch...** → check `develop` → **Finish**.
+  3. **Git → Branch/Tag → Merge Revision...** → **Select → Branches → Remote → `origin/develop`** → **Merge**.
+  4. Resolve any conflicts (if a file turns red: right-click → **Git → Resolve Conflicts...** → **Commit**).
+  5. **Push** your team branch so your teammates simply click **Pull**.
+
+### Main Repo Lead (Repo Owner)
+- Reviews and merges the 7 team PRs into `develop` in order (**Phase 1 → Phase 2 → Phase 3**).
+- Merges **`develop` → `main`** after Phase 4 end-to-end QA.
