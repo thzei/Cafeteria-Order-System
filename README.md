@@ -35,10 +35,9 @@ Shared folders: `com.cafeteria.model` (shared entities) and `com.cafeteria.util`
    - **Team → Git → Clone...**
    - **Repository URL:** `https://github.com/thzei/Cafeteria-Order-System.git`
    - **User:** your GitHub username · **Password:** your `ghp_...` token · check **Save Password** → **Next**.
-   - Select **`develop`** (and `main`) → set **Checkout Branch** to **`develop`** → **Finish** → **Open Project**.
-4. **Switch to your team's branch** (lowercase name from the table above):
-   - If the branch already exists on GitHub: **Git → Branch/Tag → Switch to Branch...** → pick `<team-branch>`.
-   - If not yet created: **Git → Branch/Tag → Create Branch...** → `Revision: develop`, check **Checkout Created Branch** → **Create**.
+   - Select your **team branch** (`edler`, `haikal`, `awliya`, `hasya`, `afif`, `mirzan`, or `azfar`) and **`develop`** → set **Checkout Branch** to your **team branch** → **Finish** → **Open Project**.
+4. **Verify you are on your team's branch** (lowercase name from the table above):
+   - Confirm NetBeans shows **`[<team-branch>]`** next to `CafeteriaOrderSystem`. If not, click **Git → Branch/Tag → Switch to Branch...** → pick `<team-branch>`.
    - **Never code directly on `main` or `develop`.**
 5. Press **Run (`F6`)** to confirm GlassFish 8 deploys `/CafeteriaOrderSystem/`.
 
