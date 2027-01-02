@@ -24,15 +24,15 @@
 
     <section class="vp-panel">
         <div class="vp-table-scroll">
-            <table class="vp-table">
+            <table class="vp-table vp-table-stack">
                 <thead>
                     <tr>
-                        <th>Timestamp</th>
-                        <th>Item</th>
-                        <th>Type</th>
-                        <th class="num">Change</th>
-                        <th>Order Ref</th>
-                        <th>Reason</th>
+                        <th scope="col">Timestamp</th>
+                        <th scope="col">Item</th>
+                        <th scope="col">Type</th>
+                        <th scope="col" class="num">Change</th>
+                        <th scope="col">Order Ref</th>
+                        <th scope="col">Reason</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -40,21 +40,21 @@
                     for (StockLog log : stockLogs) {
                         boolean positive = log.getQuantityChanged() >= 0; %>
                     <tr>
-                        <td><%= esc(log.getCreatedAt()) %></td>
-                        <td>
+                        <td data-label="Timestamp"><%= esc(log.getCreatedAt()) %></td>
+                        <td class="vp-cell-primary" data-label="Item">
                             <strong><%= esc(log.getItemName()) %></strong><br>
                             <span class="vp-id"><%= esc(log.getLogId()) %></span>
                         </td>
-                        <td>
+                        <td data-label="Type">
                             <span class="vp-dot <%= positive ? "vp-dot-ok" : "vp-dot-err" %>">
                                 <%= esc(log.getChangeType()) %>
                             </span>
                         </td>
-                        <td class="num <%= positive ? "vp-delta-pos" : "vp-delta-neg" %>">
+                        <td class="num <%= positive ? "vp-delta-pos" : "vp-delta-neg" %>" data-label="Change">
                             <%= positive ? "+" + log.getQuantityChanged() : log.getQuantityChanged() %>
                         </td>
-                        <td><span class="vp-id"><%= log.getOrderId() == null ? "-" : esc(log.getOrderId()) %></span></td>
-                        <td><%= log.getReason() == null ? "-" : esc(log.getReason()) %></td>
+                        <td data-label="Order Ref"><span class="vp-id"><%= log.getOrderId() == null ? "-" : esc(log.getOrderId()) %></span></td>
+                        <td data-label="Reason"><%= log.getReason() == null ? "-" : esc(log.getReason()) %></td>
                     </tr>
                 <%  }
                    } else { %>

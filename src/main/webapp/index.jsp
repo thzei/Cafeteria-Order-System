@@ -1,15 +1,46 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="java.sql.Connection, java.sql.PreparedStatement, java.sql.ResultSet, java.sql.SQLException, java.util.ArrayList, java.util.List, java.math.BigDecimal, com.cafeteria.util.DBConnection"%>
+<%!
+    private String escLanding(Object value) {
+        if (value == null) return "";
+        return value.toString()
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+%>
 <%
     String ctx = request.getContextPath();
     Object sessionUser = session.getAttribute("username");
+    Object sessionRole = session.getAttribute("role");
     boolean signedIn = (sessionUser != null && !sessionUser.toString().isBlank());
-    String displayName = signedIn
-            ? sessionUser.toString()
-                    .replace("&", "&amp;")
-                    .replace("<", "&lt;")
-                    .replace(">", "&gt;")
-                    .replace("\"", "&quot;")
-            : "";
+    boolean isVendor = (sessionRole != null && "VENDOR".equalsIgnoreCase(sessionRole.toString()));
+
+    List<String[]> featuredItems = new ArrayList<>();
+    String spotlightSql = "SELECT m.item_id, v.vendor_name, m.item_name, m.description, m.price "
+            + "FROM menu_items m "
+            + "JOIN vendors v ON m.vendor_id = v.vendor_id "
+            + "WHERE v.is_open = 1 AND m.availability_status = 'AVAILABLE' "
+            + "ORDER BY v.vendor_name ASC, m.item_name ASC "
+            + "LIMIT 3";
+    try (Connection conn = DBConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(spotlightSql);
+         ResultSet rs = stmt.executeQuery()) {
+        while (rs.next()) {
+            BigDecimal price = rs.getBigDecimal("price");
+            String desc = rs.getString("description");
+            featuredItems.add(new String[] {
+                rs.getString("item_id"),
+                rs.getString("vendor_name"),
+                rs.getString("item_name"),
+                desc == null ? "" : desc,
+                price == null ? "0.00" : String.format("%.2f", price)
+            });
+        }
+    } catch (SQLException ignored) {
+        // Fallback to calm empty state if database or tables are not initialized yet.
+    }
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -32,13 +63,15 @@
         </div>
 
         <div class="cs-auth">
-            <a class="cs-portal-link" href="<%= ctx %>/vendor/index.jsp">Vendor Portal</a>
+            <% if (isVendor) { %>
+                <a class="cs-portal-link" href="<%= ctx %>/vendor/index.jsp">Vendor Portal</a>
+            <% } %>
             <% if (signedIn) { %>
-                <span class="cs-user">Hi, <strong><%= displayName %></strong></span>
+                <span class="cs-user">Hi, <strong><%= escLanding(sessionUser) %></strong></span>
                 <a class="cs-btn cs-btn-secondary cs-btn-sm" href="<%= ctx %>/auth/logout">Sign Out</a>
             <% } else { %>
                 <a class="cs-btn cs-btn-secondary cs-btn-sm" href="<%= ctx %>/auth/login.jsp">Sign In</a>
-                <a class="cs-btn cs-btn-primary cs-btn-sm" href="<%= ctx %>/auth/register.jsp">Register</a>
+                <a class="cs-btn cs-btn-primary cs-btn-sm cs-hide-mobile" href="<%= ctx %>/auth/register.jsp">Register</a>
             <% } %>
         </div>
     </nav>
@@ -56,36 +89,34 @@
             </div>
         </div>
 
-        <aside class="cs-board" aria-label="Today's campus stalls">
+        <aside class="cs-board" aria-label="Featured dishes from open stalls">
             <div class="cs-board-head">
-                <span>Today's Stalls</span>
-                <span class="cs-board-open">Serving daily</span>
+                <span>Featured Today</span>
+                <span class="cs-board-open">From open stalls</span>
             </div>
-            <ul class="cs-board-list">
-                <li>
-                    <div>
-                        <div class="cs-stall-name">Warung Selera Kampus</div>
-                        <div class="cs-stall-dish">Nasi Lemak Ayam Goreng</div>
-                    </div>
-                    <span class="cs-price">RM 8.50</span>
-                </li>
-                <li>
-                    <div>
-                        <div class="cs-stall-name">Noodle Express</div>
-                        <div class="cs-stall-dish">Laksa Sarawak</div>
-                    </div>
-                    <span class="cs-price">RM 10.00</span>
-                </li>
-                <li>
-                    <div>
-                        <div class="cs-stall-name">Kopi &amp; Chill</div>
-                        <div class="cs-stall-dish">Iced Kopi Latte</div>
-                    </div>
-                    <span class="cs-price">RM 6.50</span>
-                </li>
-            </ul>
+            <% if (!featuredItems.isEmpty()) { %>
+                <ul class="cs-board-list">
+                <% for (String[] row : featuredItems) { %>
+                    <li>
+                        <div class="cs-board-item">
+                            <img src="<%= ctx %>/vendor/menu-image?itemId=<%= escLanding(row[0]) %>" alt="<%= escLanding(row[2]) %>" width="52" height="52" class="cs-dish-thumb" loading="lazy">
+                            <div class="cs-board-info">
+                                <div class="cs-stall-eyebrow"><%= escLanding(row[1]) %></div>
+                                <div class="cs-stall-name"><%= escLanding(row[2]) %></div>
+                                <% if (!row[3].isBlank()) { %>
+                                    <div class="cs-stall-dish"><%= escLanding(row[3]) %></div>
+                                <% } %>
+                            </div>
+                        </div>
+                        <span class="cs-price">RM <%= escLanding(row[4]) %></span>
+                    </li>
+                <% } %>
+                </ul>
+            <% } else { %>
+                <div class="cs-board-empty">No featured dishes available right now. Check back during operating hours.</div>
+            <% } %>
             <div class="cs-board-foot">
-                <span>Prices updated directly by stall operators</span>
+                <a class="cs-board-foot-muted" href="<%= ctx %>/engagement/index.jsp">Reviews &amp; Vouchers</a>
                 <a href="<%= ctx %>/order/index.jsp">Order now &rarr;</a>
             </div>
         </aside>
@@ -118,21 +149,19 @@
             </div>
         </div>
     </section>
-
-    <section class="cs-vendor-band" aria-label="Vendor portal access">
-        <div>
-            <h2>For Stall Operators &amp; Kitchen Staff</h2>
-            <p>Manage stall hours, categories, daily menus, stock quantities, and low-stock alerts inside the dedicated vendor workspace.</p>
-        </div>
-        <div class="cs-cta-row">
-            <a class="cs-btn cs-btn-inverse" href="<%= ctx %>/vendor/index.jsp">Open Vendor Portal</a>
-            <a class="cs-btn cs-btn-ghost" href="<%= ctx %>/analytics/index.jsp">Sales Analytics</a>
-        </div>
-    </section>
 </main>
 
 <footer class="cs-footer">
-    Cafeteria Order System &bull; Campus Dining &amp; Stall Management
+    <span>Cafeteria Order System &bull; Campus Dining</span>
+    <span class="cs-footer-sep">&bull;</span>
+    <span>Stall Operator? <a href="<%= ctx %>/vendor/index.jsp">Vendor Portal</a></span>
 </footer>
+
+<nav class="cs-mobile-bar" aria-label="Mobile navigation">
+    <a href="<%= ctx %>/index.jsp" class="is-active">Home</a>
+    <a href="<%= ctx %>/order/index.jsp">Order</a>
+    <a href="<%= ctx %>/venue/index.jsp">Tables</a>
+    <a href="<%= ctx %>/payment/index.jsp">Pay</a>
+</nav>
 </body>
 </html>

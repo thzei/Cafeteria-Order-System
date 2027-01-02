@@ -46,11 +46,16 @@ public class LoginServlet extends HttpServlet {
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
                     HttpSession session = request.getSession(true);
+                    String role = rs.getString("role");
                     session.setAttribute("userId", rs.getString("user_id"));
                     session.setAttribute("username", rs.getString("username"));
                     session.setAttribute("email", rs.getString("email"));
-                    session.setAttribute("role", rs.getString("role"));
-                    response.sendRedirect(request.getContextPath() + "/auth/welcome.jsp");
+                    session.setAttribute("role", role);
+                    if ("VENDOR".equalsIgnoreCase(role)) {
+                        response.sendRedirect(request.getContextPath() + "/vendor/dashboard");
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/index.jsp");
+                    }
                 } else {
                     request.setAttribute("error", "Invalid username or password.");
                     request.getRequestDispatcher("/auth/login.jsp").forward(request, response);

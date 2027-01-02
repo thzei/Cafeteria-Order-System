@@ -10,7 +10,6 @@ import java.util.List;
 
 /**
  * JDBC DAO for reading {@code stock_logs} audit history.
- * Assigned slice: Member 3 (Inventory, Stock Logs &amp; Low-Stock Alerts).
  */
 public class StockLogDAO {
 
@@ -26,9 +25,45 @@ public class StockLogDAO {
         String sql = BASE_SELECT + "ORDER BY s.created_at DESC, s.log_id DESC LIMIT ?";
         List<StockLog> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, safeLimit);
-            try (ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, safeLimit);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    public List<StockLog> findRecentByVendorId(String vendorId, int limit) throws SQLException {
+        int safeLimit = (limit <= 0 || limit > 500) ? 100 : limit;
+        String sql = BASE_SELECT + "WHERE i.vendor_id = ? "
+                + "ORDER BY s.created_at DESC, s.log_id DESC LIMIT ?";
+        List<StockLog> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            stmt.setInt(2, safeLimit);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    public List<StockLog> findByInventoryIdAndVendor(String inventoryId, String vendorId)
+            throws SQLException {
+        String sql = BASE_SELECT + "WHERE s.inventory_id = ? AND i.vendor_id = ? "
+                + "ORDER BY s.created_at DESC, s.log_id DESC";
+        List<StockLog> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, inventoryId);
+            stmt.setString(2, vendorId);
+            try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapRow(rs));
                 }
@@ -42,9 +77,9 @@ public class StockLogDAO {
                 + "ORDER BY s.created_at DESC, s.log_id DESC";
         List<StockLog> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, inventoryId);
-            try (ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, inventoryId);
+            try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapRow(rs));
                 }

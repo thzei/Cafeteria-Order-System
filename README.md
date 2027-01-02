@@ -94,3 +94,25 @@ Shared folders: `com.cafeteria.model` (shared entities) and `com.cafeteria.util`
 
 ### How Other Teams Import Updates
 After pulling `develop`, import the `.sql` files in `database/` via **phpMyAdmin → Import** or **MySQL Workbench → Run SQL Script** in phase order (**Phase 1 first** such as `auth_users.sql`, then Phase 2, then Phase 3).
+
+---
+
+## Shared UI Templates (Customer vs. Vendor)
+
+So all 7 teams look like one system on both **phones** and **laptops**, reuse the matching layout shell for your module:
+
+### 1. Customer Pages — Phone-First (`edler`, `awliya`, `hasya`, `mirzan`, `azfar`)
+- Include `../includes/header.jsp` and `../includes/footer.jsp` (loads `assets/css/style.css`).
+- Gives you the light editorial top bar on desktop, a slim 1-row header + fixed bottom tab bar (`Home`, `Order`, `Tables`, `Pay`) on phones, warm food-service colors, `44px` tap targets, and `16px` mobile inputs automatically.
+- Reusable CSS classes: `.card` / `.panel`, `.hero`, `.grid`, `.btn`, `.btn-secondary`, `.btn-danger`, `.status-dot` (`.dot-ok`, `.dot-warn`, `.dot-err`), `.notice` (`.notice-ok`, `.notice-err`), `.field`, `.input`, `.select`, and `.data-table` (add `data-table-stack` + `data-label="..."` on `<td>` for stacked phone rows).
+- `includes/header.jsp` already exposes `String ctx = request.getContextPath();` — reuse `ctx` and keep your own HTML-escaping helper (`esc(...)`) inside your JSP if needed.
+
+### 2. Vendor & Operator Pages — Laptop + Phone (`haikal`, `afif`)
+- Use the dedicated dark charcoal Vendor Portal shell (`../vendor/_vendor_header.jspf` and `../vendor/_vendor_footer.jspf`, loading `vendor/vendor.css`) with a horizontally scrollable single-row nav strip on phones.
+- Set `String pageTitle = "...";` and `String activeTab = "...";` before including `_vendor_header.jspf`.
+- On tables, add `class="vp-table vp-table-stack"`, `scope="col"` on `<th>`, and `data-label="..."` on `<td>` (plus `vp-cell-primary` / `vp-cell-actions` for the title and button cells) so wide desktop tables automatically collapse into thumb-friendly stacked blocks on phones.
+
+### Quick UI Checklist Before Opening a PR
+- Test your pages on both **laptop width (`1280×800`)** and **phone width (`390×844`)** — no sideways page scrolling.
+- Escape user/database output (`esc(...)`) before printing inside JSPs.
+- Do not put `Phase 1/2/3`, branch names, or package/SQL filenames inside user-facing page text.

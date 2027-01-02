@@ -1,108 +1,88 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
-<%@page import="java.util.List, com.cafeteria.vendor.Vendor"%>
+<%@page import="com.cafeteria.vendor.Vendor"%>
 <%
-    String pageTitle = "Stalls";
+    String pageTitle = "My Stall";
     String activeTab = "vendors";
-    @SuppressWarnings("unchecked")
-    List<Vendor> vendors = (List<Vendor>) request.getAttribute("vendors");
-    Vendor editVendor = (Vendor) request.getAttribute("editVendor");
-    boolean isEditing = (editVendor != null);
+    Vendor myVendor = (Vendor) request.getAttribute("myVendor");
+    int menuCount = request.getAttribute("menuCount") instanceof Integer
+            ? (Integer) request.getAttribute("menuCount") : 0;
+    int inventoryCount = request.getAttribute("inventoryCount") instanceof Integer
+            ? (Integer) request.getAttribute("inventoryCount") : 0;
+    int activeAlertCount = request.getAttribute("activeAlertCount") instanceof Integer
+            ? (Integer) request.getAttribute("activeAlertCount") : 0;
 %>
 <%@include file="_vendor_header.jspf"%>
 
     <div class="vp-topbar">
         <div>
-            <h1>Stalls</h1>
-            <p class="vp-subtitle">Register cafeteria stalls and control whether each stall accepts orders.</p>
+            <h1>My Stall</h1>
+            <p class="vp-subtitle">Update your stall name and control whether your shop accepts orders.</p>
         </div>
+        <% if (myVendor != null) { %>
+        <div class="vp-actions">
+            <form action="<%= ctx %>/vendor/vendors" method="post">
+                <input type="hidden" name="action" value="toggle">
+                <button type="submit" class="vp-btn <%= myVendor.isOpen() ? "vp-btn-danger" : "vp-btn-primary" %>">
+                    <%= myVendor.isOpen() ? "Close Stall Now" : "Open Stall Now" %>
+                </button>
+            </form>
+        </div>
+        <% } %>
     </div>
 
+    <% if (myVendor != null) { %>
     <div class="vp-grid-crud">
         <section class="vp-panel">
             <div class="vp-panel-head">
-                <h2>Registered Stalls</h2>
-                <span class="vp-id"><%= vendors == null ? 0 : vendors.size() %> total</span>
-            </div>
-            <div class="vp-table-scroll">
-                <table class="vp-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Stall Name</th>
-                            <th>Status</th>
-                            <th class="num">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <% if (vendors != null && !vendors.isEmpty()) {
-                        for (Vendor v : vendors) { %>
-                        <tr>
-                            <td><span class="vp-id"><%= esc(v.getVendorId()) %></span></td>
-                            <td><strong><%= esc(v.getVendorName()) %></strong></td>
-                            <td>
-                                <span class="vp-dot <%= v.isOpen() ? "vp-dot-ok" : "vp-dot-err" %>">
-                                    <%= v.isOpen() ? "Open" : "Closed" %>
-                                </span>
-                            </td>
-                            <td>
-                                <div class="vp-row-actions">
-                                    <form action="<%= ctx %>/vendor/vendors" method="post">
-                                        <input type="hidden" name="action" value="toggle">
-                                        <input type="hidden" name="vendorId" value="<%= esc(v.getVendorId()) %>">
-                                        <button type="submit" class="vp-btn vp-btn-secondary vp-btn-sm">
-                                            <%= v.isOpen() ? "Close" : "Open" %>
-                                        </button>
-                                    </form>
-                                    <a class="vp-btn vp-btn-secondary vp-btn-sm" href="<%= ctx %>/vendor/vendors?editId=<%= esc(v.getVendorId()) %>">Edit</a>
-                                    <form action="<%= ctx %>/vendor/vendors" method="post"
-                                          onsubmit="return confirm('Delete this stall and its menu items?');">
-                                        <input type="hidden" name="action" value="delete">
-                                        <input type="hidden" name="vendorId" value="<%= esc(v.getVendorId()) %>">
-                                        <button type="submit" class="vp-btn vp-btn-danger vp-btn-sm">Delete</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    <%  }
-                       } else { %>
-                        <tr><td colspan="4" class="vp-empty">No stalls found. Add your first stall using the form.</td></tr>
-                    <% } %>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <aside class="vp-panel vp-panel-sticky">
-            <div class="vp-panel-head">
-                <h2><%= isEditing ? "Edit Stall" : "Add Stall" %></h2>
+                <h2>Stall Details</h2>
+                <span class="vp-id"><%= esc(myVendor.getVendorId()) %></span>
             </div>
             <div class="vp-panel-body">
                 <form action="<%= ctx %>/vendor/vendors" method="post" class="vp-form-stack">
-                    <input type="hidden" name="action" value="<%= isEditing ? "update" : "create" %>">
-                    <% if (isEditing) { %>
-                        <input type="hidden" name="vendorId" value="<%= esc(editVendor.getVendorId()) %>">
-                    <% } %>
+                    <input type="hidden" name="action" value="update">
                     <label class="vp-field">
                         <span>Stall Name</span>
                         <input type="text" name="vendorName" class="vp-input" required maxlength="120"
-                               placeholder="e.g. Warung Selera Kampus"
-                               value="<%= isEditing ? esc(editVendor.getVendorName()) : "" %>">
+                               value="<%= esc(myVendor.getVendorName()) %>">
                     </label>
                     <label class="vp-check">
-                        <input type="checkbox" name="isOpen" value="1" <%= (!isEditing || editVendor.isOpen()) ? "checked" : "" %>>
-                        <span>Open for orders</span>
+                        <input type="checkbox" name="isOpen" value="1" <%= myVendor.isOpen() ? "checked" : "" %>>
+                        <span>Open for customer orders</span>
                     </label>
                     <div class="vp-actions">
-                        <button type="submit" class="vp-btn vp-btn-primary">
-                            <%= isEditing ? "Save Changes" : "Add Stall" %>
-                        </button>
-                        <% if (isEditing) { %>
-                            <a class="vp-btn vp-btn-secondary" href="<%= ctx %>/vendor/vendors">Cancel</a>
-                        <% } %>
+                        <button type="submit" class="vp-btn vp-btn-primary">Save Changes</button>
+                        <a class="vp-btn vp-btn-secondary" href="<%= ctx %>/vendor/dashboard">Back to Overview</a>
                     </div>
                 </form>
             </div>
+        </section>
+
+        <aside class="vp-panel">
+            <div class="vp-panel-head">
+                <h2>Shop Summary</h2>
+            </div>
+            <ul class="vp-alert-list">
+                <li>
+                    <span class="vp-alert-msg">Current Status</span>
+                    <span class="vp-dot <%= myVendor.isOpen() ? "vp-dot-ok" : "vp-dot-err" %>">
+                        <%= myVendor.isOpen() ? "Open" : "Closed" %>
+                    </span>
+                </li>
+                <li>
+                    <span class="vp-alert-msg">Menu Items</span>
+                    <strong><%= menuCount %></strong>
+                </li>
+                <li>
+                    <span class="vp-alert-msg">Tracked Stock Items</span>
+                    <strong><%= inventoryCount %></strong>
+                </li>
+                <li>
+                    <span class="vp-alert-msg">Active Alerts</span>
+                    <strong><%= activeAlertCount %></strong>
+                </li>
+            </ul>
         </aside>
     </div>
+    <% } %>
 
 <%@include file="_vendor_footer.jspf"%>

@@ -14,7 +14,6 @@ import java.util.UUID;
  * JDBC DAO for the {@code inventory} table, including transactional stock
  * adjustments that write {@code stock_logs}, sync {@code menu_items.availability_status},
  * and create {@code low_stock_alerts}.
- * Assigned slice: Member 3 (Inventory, Stock Logs &amp; Low-Stock Alerts).
  */
 public class InventoryDAO {
 
@@ -29,8 +28,8 @@ public class InventoryDAO {
         String sql = BASE_SELECT + "ORDER BY v.vendor_name ASC, m.item_name ASC";
         List<Inventory> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 list.add(mapRow(rs));
             }
@@ -38,12 +37,42 @@ public class InventoryDAO {
         return list;
     }
 
+    public List<Inventory> findByVendorId(String vendorId) throws SQLException {
+        String sql = BASE_SELECT + "WHERE i.vendor_id = ? ORDER BY m.item_name ASC";
+        List<Inventory> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    public Inventory findByIdAndVendor(String inventoryId, String vendorId) throws SQLException {
+        String sql = BASE_SELECT + "WHERE i.inventory_id = ? AND i.vendor_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, inventoryId);
+            stmt.setString(2, vendorId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+            }
+        }
+        return null;
+    }
+
     public Inventory findById(String inventoryId) throws SQLException {
         String sql = BASE_SELECT + "WHERE i.inventory_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, inventoryId);
-            try (ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, inventoryId);
+            try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
                     return mapRow(rs);
                 }
@@ -56,9 +85,9 @@ public class InventoryDAO {
     public Inventory findByItemId(String itemId) throws SQLException {
         String sql = BASE_SELECT + "WHERE i.item_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, itemId);
-            try (ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, itemId);
+            try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
                     return mapRow(rs);
                 }
@@ -75,21 +104,21 @@ public class InventoryDAO {
                 + "(inventory_id, item_id, vendor_id, current_stock, min_stock_level) "
                 + "VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection()) {
-            try (PreparedStatement checkPs = conn.prepareStatement(checkSql)) {
-                checkPs.setString(1, itemId);
-                try (ResultSet rs = checkPs.executeQuery()) {
+            try (PreparedStatement stmt = conn.prepareStatement(checkSql)) {
+                stmt.setString(1, itemId);
+                try (ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) {
                         return;
                     }
                 }
             }
-            try (PreparedStatement insertPs = conn.prepareStatement(insertSql)) {
-                insertPs.setString(1, "INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-                insertPs.setString(2, itemId);
-                insertPs.setString(3, vendorId);
-                insertPs.setInt(4, Math.max(0, initialStock));
-                insertPs.setInt(5, Math.max(0, minStockLevel));
-                insertPs.executeUpdate();
+            try (PreparedStatement stmt = conn.prepareStatement(insertSql)) {
+                stmt.setString(1, "INV-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                stmt.setString(2, itemId);
+                stmt.setString(3, vendorId);
+                stmt.setInt(4, Math.max(0, initialStock));
+                stmt.setInt(5, Math.max(0, minStockLevel));
+                stmt.executeUpdate();
             }
         }
     }
@@ -100,11 +129,36 @@ public class InventoryDAO {
         }
         String sql = "UPDATE inventory SET min_stock_level = ? WHERE inventory_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, minStockLevel);
-            ps.setString(2, inventoryId);
-            return ps.executeUpdate() > 0;
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, minStockLevel);
+            stmt.setString(2, inventoryId);
+            return stmt.executeUpdate() > 0;
         }
+    }
+
+    public boolean updateMinStockLevelByVendor(String inventoryId, String vendorId, int minStockLevel)
+            throws SQLException {
+        if (minStockLevel < 0) {
+            throw new IllegalArgumentException("Minimum stock level cannot be negative.");
+        }
+        String sql = "UPDATE inventory SET min_stock_level = ? WHERE inventory_id = ? AND vendor_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, minStockLevel);
+            stmt.setString(2, inventoryId);
+            stmt.setString(3, vendorId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    /** Verifies stall ownership before applying an atomic stock adjustment. */
+    public int adjustStockByVendor(String inventoryId, String vendorId, String orderId,
+                                   String changeType, int quantityDelta, String reason)
+            throws SQLException {
+        if (findByIdAndVendor(inventoryId, vendorId) == null) {
+            throw new IllegalArgumentException("Inventory item does not belong to your stall.");
+        }
+        return adjustStock(inventoryId, orderId, changeType, quantityDelta, reason);
     }
 
     /**
@@ -157,9 +211,9 @@ public class InventoryDAO {
                 String itemId;
                 String itemName;
 
-                try (PreparedStatement lockPs = conn.prepareStatement(lockSql)) {
-                    lockPs.setString(1, inventoryId);
-                    try (ResultSet rs = lockPs.executeQuery()) {
+                try (PreparedStatement stmt = conn.prepareStatement(lockSql)) {
+                    stmt.setString(1, inventoryId);
+                    try (ResultSet rs = stmt.executeQuery()) {
                         if (!rs.next()) {
                             throw new IllegalArgumentException("Inventory record not found: " + inventoryId);
                         }
@@ -176,48 +230,48 @@ public class InventoryDAO {
                             "Insufficient stock for " + itemName + " (available: " + currentStock + ").");
                 }
 
-                try (PreparedStatement updatePs = conn.prepareStatement(updateInvSql)) {
-                    updatePs.setInt(1, newStock);
-                    updatePs.setString(2, inventoryId);
-                    updatePs.executeUpdate();
+                try (PreparedStatement stmt = conn.prepareStatement(updateInvSql)) {
+                    stmt.setInt(1, newStock);
+                    stmt.setString(2, inventoryId);
+                    stmt.executeUpdate();
                 }
 
-                try (PreparedStatement logPs = conn.prepareStatement(insertLogSql)) {
-                    logPs.setString(1, "LOG-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-                    logPs.setString(2, inventoryId);
+                try (PreparedStatement stmt = conn.prepareStatement(insertLogSql)) {
+                    stmt.setString(1, "LOG-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                    stmt.setString(2, inventoryId);
                     if (orderId == null || orderId.isBlank()) {
-                        logPs.setNull(3, Types.VARCHAR);
+                        stmt.setNull(3, Types.VARCHAR);
                     } else {
-                        logPs.setString(3, orderId.trim());
+                        stmt.setString(3, orderId.trim());
                     }
-                    logPs.setString(4, changeType == null || changeType.isBlank()
+                    stmt.setString(4, changeType == null || changeType.isBlank()
                             ? "ADJUST" : changeType.trim().toUpperCase());
-                    logPs.setInt(5, quantityDelta);
+                    stmt.setInt(5, quantityDelta);
                     if (reason == null || reason.isBlank()) {
-                        logPs.setNull(6, Types.VARCHAR);
+                        stmt.setNull(6, Types.VARCHAR);
                     } else {
-                        logPs.setString(6, reason.trim());
+                        stmt.setString(6, reason.trim());
                     }
-                    logPs.executeUpdate();
+                    stmt.executeUpdate();
                 }
 
                 if (newStock == 0) {
-                    try (PreparedStatement ps = conn.prepareStatement(markSoldOutSql)) {
-                        ps.setString(1, itemId);
-                        ps.executeUpdate();
+                    try (PreparedStatement stmt = conn.prepareStatement(markSoldOutSql)) {
+                        stmt.setString(1, itemId);
+                        stmt.executeUpdate();
                     }
                 } else {
-                    try (PreparedStatement ps = conn.prepareStatement(markAvailableSql)) {
-                        ps.setString(1, itemId);
-                        ps.executeUpdate();
+                    try (PreparedStatement stmt = conn.prepareStatement(markAvailableSql)) {
+                        stmt.setString(1, itemId);
+                        stmt.executeUpdate();
                     }
                 }
 
                 if (newStock <= minStockLevel) {
                     int activeCount = 0;
-                    try (PreparedStatement ps = conn.prepareStatement(countActiveAlertSql)) {
-                        ps.setString(1, inventoryId);
-                        try (ResultSet rs = ps.executeQuery()) {
+                    try (PreparedStatement stmt = conn.prepareStatement(countActiveAlertSql)) {
+                        stmt.setString(1, inventoryId);
+                        try (ResultSet rs = stmt.executeQuery()) {
                             if (rs.next()) {
                                 activeCount = rs.getInt(1);
                             }
@@ -226,11 +280,11 @@ public class InventoryDAO {
                     if (activeCount == 0) {
                         String msg = "Low stock: " + itemName + " has " + newStock
                                 + " left (min: " + minStockLevel + ").";
-                        try (PreparedStatement ps = conn.prepareStatement(insertAlertSql)) {
-                            ps.setString(1, "ALT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-                            ps.setString(2, inventoryId);
-                            ps.setString(3, msg);
-                            ps.executeUpdate();
+                        try (PreparedStatement stmt = conn.prepareStatement(insertAlertSql)) {
+                            stmt.setString(1, "ALT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                            stmt.setString(2, inventoryId);
+                            stmt.setString(3, msg);
+                            stmt.executeUpdate();
                         }
                     }
                 }

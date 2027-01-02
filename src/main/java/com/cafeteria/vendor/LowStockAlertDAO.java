@@ -10,7 +10,6 @@ import java.util.List;
 
 /**
  * JDBC DAO for reading and resolving {@code low_stock_alerts}.
- * Assigned slice: Member 3 (Inventory, Stock Logs &amp; Low-Stock Alerts).
  */
 public class LowStockAlertDAO {
 
@@ -31,11 +30,11 @@ public class LowStockAlertDAO {
 
         List<LowStockAlert> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             if (filterByStatus) {
-                ps.setString(1, normalized);
+                stmt.setString(1, normalized);
             }
-            try (ResultSet rs = ps.executeQuery()) {
+            try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapRow(rs));
                 }
@@ -44,11 +43,63 @@ public class LowStockAlertDAO {
         return list;
     }
 
+    public List<LowStockAlert> findByVendorId(String vendorId, String statusFilter)
+            throws SQLException {
+        String normalized = (statusFilter == null) ? "" : statusFilter.trim().toUpperCase();
+        boolean filterByStatus = "ACTIVE".equals(normalized) || "RESOLVED".equals(normalized);
+
+        String sql = BASE_SELECT
+                + "WHERE i.vendor_id = ? "
+                + (filterByStatus ? "AND a.status = ? " : "")
+                + "ORDER BY (a.status = 'ACTIVE') DESC, a.created_at DESC";
+
+        List<LowStockAlert> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            if (filterByStatus) {
+                stmt.setString(2, normalized);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    public int countActiveByVendorId(String vendorId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM low_stock_alerts a "
+                + "JOIN inventory i ON a.inventory_id = i.inventory_id "
+                + "WHERE i.vendor_id = ? AND a.status = 'ACTIVE'";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public boolean resolveAlertByVendor(String alertId, String vendorId) throws SQLException {
+        String sql = "UPDATE low_stock_alerts a "
+                + "JOIN inventory i ON a.inventory_id = i.inventory_id "
+                + "SET a.status = 'RESOLVED', a.resolved_at = NOW() "
+                + "WHERE a.alert_id = ? AND i.vendor_id = ? AND a.status = 'ACTIVE'";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, alertId);
+            stmt.setString(2, vendorId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
     public int countActive() throws SQLException {
         String sql = "SELECT COUNT(*) FROM low_stock_alerts WHERE status = 'ACTIVE'";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
         }
     }
@@ -57,9 +108,9 @@ public class LowStockAlertDAO {
         String sql = "UPDATE low_stock_alerts SET status = 'RESOLVED', resolved_at = NOW() "
                 + "WHERE alert_id = ? AND status = 'ACTIVE'";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, alertId);
-            return ps.executeUpdate() > 0;
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, alertId);
+            return stmt.executeUpdate() > 0;
         }
     }
 

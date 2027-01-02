@@ -29,13 +29,32 @@ CREATE TABLE IF NOT EXISTS vendors (
         ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- If upgrading an existing local categories table created earlier, run:
+--   ALTER TABLE categories
+--       DROP INDEX uq_categories_name,
+--       ADD COLUMN vendor_id VARCHAR(36) DEFAULT NULL
+--           COMMENT 'NULL = shared cafeteria category; non-NULL = custom stall category'
+--           AFTER category_id,
+--       ADD KEY idx_categories_vendor (vendor_id),
+--       ADD UNIQUE KEY uq_categories_vendor_name (vendor_id, category_name),
+--       ADD CONSTRAINT fk_categories_vendor
+--           FOREIGN KEY (vendor_id) REFERENCES vendors (vendor_id) ON DELETE CASCADE;
 CREATE TABLE IF NOT EXISTS categories (
     category_id   VARCHAR(36) NOT NULL,
+    vendor_id     VARCHAR(36) DEFAULT NULL COMMENT 'NULL = shared cafeteria category; non-NULL = custom stall category',
     category_name VARCHAR(80) NOT NULL,
     PRIMARY KEY (category_id),
-    UNIQUE KEY uq_categories_name (category_name)
+    KEY idx_categories_vendor (vendor_id),
+    UNIQUE KEY uq_categories_vendor_name (vendor_id, category_name),
+    CONSTRAINT fk_categories_vendor
+        FOREIGN KEY (vendor_id) REFERENCES vendors (vendor_id)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- If upgrading an existing local menu_items table created earlier, run:
+--   ALTER TABLE menu_items
+--       ADD COLUMN image_data MEDIUMBLOB DEFAULT NULL,
+--       ADD COLUMN image_type VARCHAR(50) DEFAULT NULL;
 CREATE TABLE IF NOT EXISTS menu_items (
     item_id             VARCHAR(36)    NOT NULL,
     vendor_id           VARCHAR(36)    NOT NULL,
@@ -44,6 +63,8 @@ CREATE TABLE IF NOT EXISTS menu_items (
     price               DECIMAL(10, 2) NOT NULL,
     description         TEXT           DEFAULT NULL,
     availability_status VARCHAR(20)    NOT NULL DEFAULT 'AVAILABLE',
+    image_data          MEDIUMBLOB     DEFAULT NULL,
+    image_type          VARCHAR(50)    DEFAULT NULL,
     PRIMARY KEY (item_id),
     KEY idx_menu_items_vendor (vendor_id),
     KEY idx_menu_items_category (category_id),
@@ -109,18 +130,29 @@ CREATE TABLE IF NOT EXISTS low_stock_alerts (
 
 -- ----------------------------------------------------------------------------
 -- Seed Sample Data (Deterministic IDs for cross-team testing)
+-- Demo vendor logins (password: 123456): selera, noodle, kopi
 -- ----------------------------------------------------------------------------
 
-INSERT IGNORE INTO vendors (vendor_id, owner_id, vendor_name, is_open) VALUES
-    ('VND-001', NULL, 'Warung Selera Kampus', 1),
-    ('VND-002', NULL, 'Noodle Express',       1),
-    ('VND-003', NULL, 'Kopi & Chill',         1);
+INSERT IGNORE INTO users (user_id, username, email, phone_no, password, role, account_status, is_verified) VALUES
+    ('U-VND001', 'selera', 'selera@cafeteria.local', '0121111001', '123456', 'VENDOR', 'ACTIVE', 1),
+    ('U-VND002', 'noodle', 'noodle@cafeteria.local', '0121111002', '123456', 'VENDOR', 'ACTIVE', 1),
+    ('U-VND003', 'kopi',   'kopi@cafeteria.local',   '0121111003', '123456', 'VENDOR', 'ACTIVE', 1);
 
-INSERT IGNORE INTO categories (category_id, category_name) VALUES
-    ('CAT-001', 'Rice & Mains'),
-    ('CAT-002', 'Noodles'),
-    ('CAT-003', 'Beverages'),
-    ('CAT-004', 'Snacks');
+INSERT IGNORE INTO vendors (vendor_id, owner_id, vendor_name, is_open) VALUES
+    ('VND-001', 'U-VND001', 'Warung Selera Kampus', 1),
+    ('VND-002', 'U-VND002', 'Noodle Express',       1),
+    ('VND-003', 'U-VND003', 'Kopi & Chill',         1);
+
+UPDATE vendors SET owner_id = 'U-VND001' WHERE vendor_id = 'VND-001' AND owner_id IS NULL;
+UPDATE vendors SET owner_id = 'U-VND002' WHERE vendor_id = 'VND-002' AND owner_id IS NULL;
+UPDATE vendors SET owner_id = 'U-VND003' WHERE vendor_id = 'VND-003' AND owner_id IS NULL;
+
+INSERT IGNORE INTO categories (category_id, vendor_id, category_name) VALUES
+    ('CAT-001', NULL, 'Rice & Mains'),
+    ('CAT-002', NULL, 'Noodles'),
+    ('CAT-003', NULL, 'Beverages'),
+    ('CAT-004', NULL, 'Snacks & Sides'),
+    ('CAT-005', NULL, 'Desserts');
 
 INSERT IGNORE INTO menu_items (item_id, vendor_id, category_id, item_name, price, description, availability_status) VALUES
     ('ITM-001', 'VND-001', 'CAT-001', 'Nasi Lemak Ayam Goreng', 8.50,  'Coconut rice with crispy fried chicken, sambal, egg, and anchovies.', 'AVAILABLE'),

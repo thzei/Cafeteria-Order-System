@@ -29,15 +29,15 @@
 
     <section class="vp-panel">
         <div class="vp-table-scroll">
-            <table class="vp-table">
+            <table class="vp-table vp-table-stack">
                 <thead>
                     <tr>
-                        <th>Item</th>
-                        <th>Alert</th>
-                        <th class="num">Stock / Min</th>
-                        <th>Status</th>
-                        <th>Timestamps</th>
-                        <th class="num">Action</th>
+                        <th scope="col">Item</th>
+                        <th scope="col">Alert</th>
+                        <th scope="col" class="num">Stock / Min</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Timestamps</th>
+                        <th scope="col" class="num">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -45,24 +45,24 @@
                     for (LowStockAlert a : alerts) {
                         boolean active = "ACTIVE".equals(a.getStatus()); %>
                     <tr class="<%= active ? "row-warn" : "" %>">
-                        <td>
+                        <td class="vp-cell-primary" data-label="Item">
                             <strong><%= esc(a.getItemName()) %></strong><br>
                             <span class="vp-id"><%= esc(a.getAlertId()) %></span>
                         </td>
-                        <td><%= esc(a.getAlertMessage()) %></td>
-                        <td class="num"><%= a.getCurrentStock() %> / <%= a.getMinStockLevel() %></td>
-                        <td>
+                        <td data-label="Alert"><%= esc(a.getAlertMessage()) %></td>
+                        <td class="num" data-label="Stock / Min"><%= a.getCurrentStock() %> / <%= a.getMinStockLevel() %></td>
+                        <td data-label="Status">
                             <span class="vp-dot <%= active ? "vp-dot-err" : "vp-dot-ok" %>">
                                 <%= active ? "Active" : "Resolved" %>
                             </span>
                         </td>
-                        <td>
+                        <td data-label="Timestamps">
                             <span>Created: <%= esc(a.getCreatedAt()) %></span>
                             <% if (a.getResolvedAt() != null) { %>
                                 <br><span class="vp-item-desc">Resolved: <%= esc(a.getResolvedAt()) %></span>
                             <% } %>
                         </td>
-                        <td class="num">
+                        <td class="num vp-cell-actions">
                             <% if (active) { %>
                                 <form action="<%= ctx %>/vendor/alerts" method="post">
                                     <input type="hidden" name="action" value="resolve">
