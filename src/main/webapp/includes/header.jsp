@@ -1,6 +1,18 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%
     String ctx = request.getContextPath();
+    String hdrUri = request.getRequestURI();
+    Object hdrSessionUser = session.getAttribute("username");
+    Object hdrRole = session.getAttribute("role");
+    boolean hdrSignedIn = (hdrSessionUser != null && !hdrSessionUser.toString().isBlank());
+    boolean hdrIsVendor = (hdrRole != null && "VENDOR".equalsIgnoreCase(hdrRole.toString()));
+    String hdrDisplayName = hdrSignedIn
+            ? hdrSessionUser.toString()
+                    .replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+            : "";
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -11,16 +23,29 @@
     <link rel="stylesheet" href="<%= ctx %>/assets/css/style.css">
 </head>
 <body>
-<nav class="navbar">
-    <a class="navbar-brand" href="<%= ctx %>/index.jsp">Cafeteria Order System</a>
-    <div class="navbar-links">
-        <a href="<%= ctx %>/auth/index.jsp">Auth</a>
-        <a href="<%= ctx %>/vendor/index.jsp">Vendor</a>
-        <a href="<%= ctx %>/order/index.jsp">Order</a>
-        <a href="<%= ctx %>/payment/index.jsp">Payment</a>
-        <a href="<%= ctx %>/analytics/index.jsp">Analytics</a>
-        <a href="<%= ctx %>/venue/index.jsp">Venue</a>
-        <a href="<%= ctx %>/engagement/index.jsp">Engagement</a>
-    </div>
-</nav>
+<header class="site-header">
+    <nav class="navbar" aria-label="Customer navigation">
+        <a class="navbar-brand" href="<%= ctx %>/index.jsp">Cafeteria Order System</a>
+
+        <div class="navbar-links">
+            <a href="<%= ctx %>/order/index.jsp" class="<%= hdrUri.contains("/order/") ? "is-active" : "" %>">Order</a>
+            <a href="<%= ctx %>/venue/index.jsp" class="<%= hdrUri.contains("/venue/") ? "is-active" : "" %>">Tables &amp; Allergens</a>
+            <a href="<%= ctx %>/payment/index.jsp" class="<%= hdrUri.contains("/payment/") ? "is-active" : "" %>">Payment</a>
+            <a href="<%= ctx %>/engagement/index.jsp" class="<%= hdrUri.contains("/engagement/") ? "is-active" : "" %>">Reviews &amp; Vouchers</a>
+        </div>
+
+        <div class="navbar-auth">
+            <% if (hdrIsVendor) { %>
+                <a class="navbar-portal-link" href="<%= ctx %>/vendor/index.jsp">Vendor Portal</a>
+            <% } %>
+            <% if (hdrSignedIn) { %>
+                <span class="navbar-user"><%= hdrDisplayName %></span>
+                <a class="nav-btn nav-btn-secondary" href="<%= ctx %>/auth/logout">Sign Out</a>
+            <% } else { %>
+                <a class="nav-btn nav-btn-secondary" href="<%= ctx %>/auth/login.jsp">Sign In</a>
+                <a class="nav-btn nav-btn-primary nav-hide-mobile" href="<%= ctx %>/auth/register.jsp">Register</a>
+            <% } %>
+        </div>
+    </nav>
+</header>
 <main class="container">

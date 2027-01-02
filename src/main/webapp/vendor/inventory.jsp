@@ -25,15 +25,14 @@
 
     <section class="vp-panel">
         <div class="vp-table-scroll">
-            <table class="vp-table">
+            <table class="vp-table vp-table-stack">
                 <thead>
                     <tr>
-                        <th>Item</th>
-                        <th>Stall</th>
-                        <th class="num">In Stock</th>
-                        <th>Min Threshold</th>
-                        <th>Status</th>
-                        <th>Adjust Stock</th>
+                        <th scope="col">Item</th>
+                        <th scope="col" class="num">In Stock</th>
+                        <th scope="col">Min Threshold</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Adjust Stock</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,13 +43,12 @@
                         String dotClass = outOfStock ? "vp-dot-err" : (lowStock ? "vp-dot-warn" : "vp-dot-ok");
                         String statusLabel = outOfStock ? "Out of stock" : (lowStock ? "Low stock" : "In stock"); %>
                     <tr class="<%= (outOfStock || lowStock) ? "row-warn" : "" %>">
-                        <td>
+                        <td class="vp-cell-primary" data-label="Item">
                             <strong><%= esc(inv.getItemName()) %></strong><br>
                             <span class="vp-id"><%= esc(inv.getInventoryId()) %></span>
                         </td>
-                        <td><%= esc(inv.getVendorName()) %></td>
-                        <td class="num"><strong><%= inv.getCurrentStock() %></strong></td>
-                        <td>
+                        <td class="num" data-label="In Stock"><strong><%= inv.getCurrentStock() %></strong></td>
+                        <td data-label="Min Threshold">
                             <form action="<%= ctx %>/vendor/inventory" method="post" class="vp-inline-form">
                                 <input type="hidden" name="action" value="updateMin">
                                 <input type="hidden" name="inventoryId" value="<%= esc(inv.getInventoryId()) %>">
@@ -59,10 +57,10 @@
                                 <button type="submit" class="vp-btn vp-btn-secondary vp-btn-sm">Set</button>
                             </form>
                         </td>
-                        <td>
+                        <td data-label="Status">
                             <span class="vp-dot <%= dotClass %>"><%= statusLabel %></span>
                         </td>
-                        <td>
+                        <td class="vp-cell-actions">
                             <form action="<%= ctx %>/vendor/inventory" method="post" class="vp-inline-form">
                                 <input type="hidden" name="inventoryId" value="<%= esc(inv.getInventoryId()) %>">
                                 <input type="number" name="quantity" min="1" value="5" required
@@ -76,7 +74,7 @@
                     </tr>
                 <%  }
                    } else { %>
-                    <tr><td colspan="6" class="vp-empty">No inventory records found.</td></tr>
+                    <tr><td colspan="5" class="vp-empty">No inventory records yet. Add a menu item to track its stock.</td></tr>
                 <% } %>
                 </tbody>
             </table>

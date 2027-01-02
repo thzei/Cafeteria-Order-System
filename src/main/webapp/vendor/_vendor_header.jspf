@@ -1,3 +1,4 @@
+<%@page import="com.cafeteria.vendor.Vendor"%>
 <%!
     private String esc(Object value) {
         if (value == null) return "";
@@ -12,6 +13,7 @@
     String ctx = request.getContextPath();
     Object vpSessionUser = session.getAttribute("username");
     boolean vpSignedIn = (vpSessionUser != null && !vpSessionUser.toString().isBlank());
+    Vendor vpHeaderVendor = (Vendor) request.getAttribute("myVendor");
     String vpMsg = request.getParameter("msg");
     String vpErr = request.getParameter("err");
     Object vpReqErr = request.getAttribute("error");
@@ -21,36 +23,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= esc(pageTitle) %> &mdash; Vendor Portal</title>
+    <title><%= esc(pageTitle) %> &mdash; <%= vpHeaderVendor != null ? esc(vpHeaderVendor.getVendorName()) : "Vendor Portal" %></title>
     <link rel="stylesheet" href="<%= ctx %>/vendor/vendor.css">
 </head>
 <body>
 <header class="vp-header">
-    <nav class="vp-navbar" aria-label="Vendor portal navigation">
-        <div class="vp-nav-left">
-            <a class="vp-brand" href="<%= ctx %>/vendor/index.jsp">
-                Cafeteria <span class="vp-brand-tag">Vendor Portal</span>
+    <nav class="vp-navbar" aria-label="Vendor shop navigation">
+        <div class="vp-nav-top">
+            <a class="vp-brand" href="<%= ctx %>/vendor/dashboard">
+                <%= vpHeaderVendor != null ? esc(vpHeaderVendor.getVendorName()) : "Vendor Portal" %>
+                <% if (vpHeaderVendor != null) { %>
+                    <span class="vp-brand-status <%= vpHeaderVendor.isOpen() ? "is-open" : "is-closed" %>">
+                        <%= vpHeaderVendor.isOpen() ? "Open" : "Closed" %>
+                    </span>
+                <% } else { %>
+                    <span class="vp-brand-tag">Setup</span>
+                <% } %>
             </a>
-            <div class="vp-nav-links">
-                <a href="<%= ctx %>/vendor/index.jsp" class="<%= "welcome".equals(activeTab) ? "is-active" : "" %>">Home</a>
-                <a href="<%= ctx %>/vendor/dashboard" class="<%= "dashboard".equals(activeTab) ? "is-active" : "" %>">Dashboard</a>
-                <a href="<%= ctx %>/vendor/vendors" class="<%= "vendors".equals(activeTab) ? "is-active" : "" %>">Stalls</a>
-                <a href="<%= ctx %>/vendor/categories" class="<%= "categories".equals(activeTab) ? "is-active" : "" %>">Categories</a>
-                <a href="<%= ctx %>/vendor/menu" class="<%= "menu".equals(activeTab) ? "is-active" : "" %>">Menu</a>
-                <a href="<%= ctx %>/vendor/inventory" class="<%= "inventory".equals(activeTab) ? "is-active" : "" %>">Inventory</a>
-                <a href="<%= ctx %>/vendor/stock-logs" class="<%= "logs".equals(activeTab) ? "is-active" : "" %>">Stock Logs</a>
-                <a href="<%= ctx %>/vendor/alerts" class="<%= "alerts".equals(activeTab) ? "is-active" : "" %>">Alerts</a>
+            <div class="vp-nav-right">
+                <a class="vp-nav-exit" href="<%= ctx %>/analytics/index.jsp">Analytics</a>
+                <% if (vpSignedIn) { %>
+                    <span class="vp-nav-user"><%= esc(vpSessionUser) %></span>
+                    <a class="vp-nav-auth" href="<%= ctx %>/auth/logout">Sign Out</a>
+                <% } else { %>
+                    <a class="vp-nav-auth" href="<%= ctx %>/auth/login.jsp">Sign In</a>
+                <% } %>
             </div>
         </div>
 
-        <div class="vp-nav-right">
-            <a class="vp-nav-exit" href="<%= ctx %>/index.jsp">Customer Site</a>
-            <% if (vpSignedIn) { %>
-                <span class="vp-nav-user"><%= esc(vpSessionUser) %></span>
-                <a class="vp-nav-auth" href="<%= ctx %>/auth/logout">Sign Out</a>
-            <% } else { %>
-                <a class="vp-nav-auth" href="<%= ctx %>/auth/login.jsp">Sign In</a>
-            <% } %>
+        <div class="vp-nav-links">
+            <a href="<%= ctx %>/vendor/dashboard" class="<%= "dashboard".equals(activeTab) ? "is-active" : "" %>">Overview</a>
+            <a href="<%= ctx %>/vendor/vendors" class="<%= "vendors".equals(activeTab) ? "is-active" : "" %>">My Stall</a>
+            <a href="<%= ctx %>/vendor/menu" class="<%= "menu".equals(activeTab) ? "is-active" : "" %>">Menu</a>
+            <a href="<%= ctx %>/vendor/categories" class="<%= "categories".equals(activeTab) ? "is-active" : "" %>">Categories</a>
+            <a href="<%= ctx %>/vendor/inventory" class="<%= "inventory".equals(activeTab) ? "is-active" : "" %>">Inventory</a>
+            <a href="<%= ctx %>/vendor/stock-logs" class="<%= "logs".equals(activeTab) ? "is-active" : "" %>">Stock Logs</a>
+            <a href="<%= ctx %>/vendor/alerts" class="<%= "alerts".equals(activeTab) ? "is-active" : "" %>">Alerts</a>
         </div>
     </nav>
 </header>

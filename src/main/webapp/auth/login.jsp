@@ -25,6 +25,9 @@
     <% if (request.getAttribute("error") != null) { %>
         <p class="badge badge-err"><%= esc(request.getAttribute("error")) %></p>
     <% } %>
+    <% if (request.getParameter("err") != null && !request.getParameter("err").isBlank()) { %>
+        <p class="badge badge-err"><%= esc(request.getParameter("err")) %></p>
+    <% } %>
 
     <form action="<%= ctx %>/auth/login" method="post" style="display:flex; flex-direction:column; gap:0.75rem; margin-top:0.5rem;">
         <label>

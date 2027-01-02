@@ -16,6 +16,7 @@ public class MenuItem {
     private BigDecimal price;
     private String description;
     private String availabilityStatus;
+    private boolean hasImage;
 
     // Display-only fields populated by JOIN queries
     private String vendorName;
@@ -89,6 +90,14 @@ public class MenuItem {
 
     public void setAvailabilityStatus(String availabilityStatus) {
         this.availabilityStatus = availabilityStatus;
+    }
+
+    public boolean isHasImage() {
+        return hasImage;
+    }
+
+    public void setHasImage(boolean hasImage) {
+        this.hasImage = hasImage;
     }
 
     public String getVendorName() {

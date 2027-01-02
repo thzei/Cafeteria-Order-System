@@ -1,6 +1,8 @@
 </main>
 <footer class="vp-footer">
-    Cafeteria Vendor Portal &bull; Stall, Menu &amp; Inventory Management
+    <span>Cafeteria Vendor Portal</span>
+    <span>&bull;</span>
+    <a href="<%= ctx %>/index.jsp">Customer Storefront</a>
 </footer>
 </body>
 </html>

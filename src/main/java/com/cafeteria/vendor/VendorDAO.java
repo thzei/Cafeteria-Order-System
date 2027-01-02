@@ -12,7 +12,6 @@ import java.util.UUID;
 
 /**
  * JDBC DAO for the {@code vendors} table.
- * Assigned slice: Member 1 (Vendors &amp; Categories).
  */
 public class VendorDAO {
 
@@ -21,8 +20,8 @@ public class VendorDAO {
                 + "FROM vendors ORDER BY vendor_name ASC";
         List<Vendor> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 list.add(mapRow(rs));
             }
@@ -36,8 +35,8 @@ public class VendorDAO {
                 + "FROM vendors WHERE is_open = 1 ORDER BY vendor_name ASC";
         List<Vendor> list = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 list.add(mapRow(rs));
             }
@@ -49,9 +48,25 @@ public class VendorDAO {
         String sql = "SELECT vendor_id, owner_id, vendor_name, is_open, created_at "
                 + "FROM vendors WHERE vendor_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, vendorId);
-            try (ResultSet rs = ps.executeQuery()) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Returns the stall owned by the signed-in vendor account, or null if not set up yet. */
+    public Vendor findByOwnerId(String ownerId) throws SQLException {
+        String sql = "SELECT vendor_id, owner_id, vendor_name, is_open, created_at "
+                + "FROM vendors WHERE owner_id = ? ORDER BY created_at ASC LIMIT 1";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, ownerId);
+            try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
                     return mapRow(rs);
                 }
@@ -66,16 +81,16 @@ public class VendorDAO {
         }
         String sql = "INSERT INTO vendors (vendor_id, owner_id, vendor_name, is_open) VALUES (?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, vendor.getVendorId());
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendor.getVendorId());
             if (vendor.getOwnerId() == null || vendor.getOwnerId().isBlank()) {
-                ps.setNull(2, Types.VARCHAR);
+                stmt.setNull(2, Types.VARCHAR);
             } else {
-                ps.setString(2, vendor.getOwnerId().trim());
+                stmt.setString(2, vendor.getOwnerId().trim());
             }
-            ps.setString(3, vendor.getVendorName().trim());
-            ps.setInt(4, vendor.isOpen() ? 1 : 0);
-            ps.executeUpdate();
+            stmt.setString(3, vendor.getVendorName().trim());
+            stmt.setInt(4, vendor.isOpen() ? 1 : 0);
+            stmt.executeUpdate();
         }
         return vendor;
     }
@@ -83,29 +98,51 @@ public class VendorDAO {
     public boolean update(Vendor vendor) throws SQLException {
         String sql = "UPDATE vendors SET vendor_name = ?, is_open = ? WHERE vendor_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, vendor.getVendorName().trim());
-            ps.setInt(2, vendor.isOpen() ? 1 : 0);
-            ps.setString(3, vendor.getVendorId());
-            return ps.executeUpdate() > 0;
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendor.getVendorName().trim());
+            stmt.setInt(2, vendor.isOpen() ? 1 : 0);
+            stmt.setString(3, vendor.getVendorId());
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateByOwner(Vendor vendor, String ownerId) throws SQLException {
+        String sql = "UPDATE vendors SET vendor_name = ?, is_open = ? WHERE vendor_id = ? AND owner_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendor.getVendorName().trim());
+            stmt.setInt(2, vendor.isOpen() ? 1 : 0);
+            stmt.setString(3, vendor.getVendorId());
+            stmt.setString(4, ownerId);
+            return stmt.executeUpdate() > 0;
         }
     }
 
     public boolean toggleOpen(String vendorId) throws SQLException {
         String sql = "UPDATE vendors SET is_open = NOT is_open WHERE vendor_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, vendorId);
-            return ps.executeUpdate() > 0;
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean toggleOpenByOwner(String vendorId, String ownerId) throws SQLException {
+        String sql = "UPDATE vendors SET is_open = NOT is_open WHERE vendor_id = ? AND owner_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            stmt.setString(2, ownerId);
+            return stmt.executeUpdate() > 0;
         }
     }
 
     public boolean delete(String vendorId) throws SQLException {
         String sql = "DELETE FROM vendors WHERE vendor_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, vendorId);
-            return ps.executeUpdate() > 0;
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, vendorId);
+            return stmt.executeUpdate() > 0;
         }
     }
 
