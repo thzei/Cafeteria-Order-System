@@ -1,0 +1,67 @@
+<%!
+    private String esc(Object value) {
+        if (value == null) return "";
+        return value.toString()
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+%>
+<%
+    String ctx = request.getContextPath();
+    Object vpSessionUser = session.getAttribute("username");
+    boolean vpSignedIn = (vpSessionUser != null && !vpSessionUser.toString().isBlank());
+    String vpMsg = request.getParameter("msg");
+    String vpErr = request.getParameter("err");
+    Object vpReqErr = request.getAttribute("error");
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= esc(pageTitle) %> &mdash; Vendor Portal</title>
+    <link rel="stylesheet" href="<%= ctx %>/vendor/vendor.css">
+</head>
+<body>
+<header class="vp-header">
+    <nav class="vp-navbar" aria-label="Vendor portal navigation">
+        <div class="vp-nav-left">
+            <a class="vp-brand" href="<%= ctx %>/vendor/index.jsp">
+                Cafeteria <span class="vp-brand-tag">Vendor Portal</span>
+            </a>
+            <div class="vp-nav-links">
+                <a href="<%= ctx %>/vendor/index.jsp" class="<%= "welcome".equals(activeTab) ? "is-active" : "" %>">Home</a>
+                <a href="<%= ctx %>/vendor/dashboard" class="<%= "dashboard".equals(activeTab) ? "is-active" : "" %>">Dashboard</a>
+                <a href="<%= ctx %>/vendor/vendors" class="<%= "vendors".equals(activeTab) ? "is-active" : "" %>">Stalls</a>
+                <a href="<%= ctx %>/vendor/categories" class="<%= "categories".equals(activeTab) ? "is-active" : "" %>">Categories</a>
+                <a href="<%= ctx %>/vendor/menu" class="<%= "menu".equals(activeTab) ? "is-active" : "" %>">Menu</a>
+                <a href="<%= ctx %>/vendor/inventory" class="<%= "inventory".equals(activeTab) ? "is-active" : "" %>">Inventory</a>
+                <a href="<%= ctx %>/vendor/stock-logs" class="<%= "logs".equals(activeTab) ? "is-active" : "" %>">Stock Logs</a>
+                <a href="<%= ctx %>/vendor/alerts" class="<%= "alerts".equals(activeTab) ? "is-active" : "" %>">Alerts</a>
+            </div>
+        </div>
+
+        <div class="vp-nav-right">
+            <a class="vp-nav-exit" href="<%= ctx %>/index.jsp">Customer Site</a>
+            <% if (vpSignedIn) { %>
+                <span class="vp-nav-user"><%= esc(vpSessionUser) %></span>
+                <a class="vp-nav-auth" href="<%= ctx %>/auth/logout">Sign Out</a>
+            <% } else { %>
+                <a class="vp-nav-auth" href="<%= ctx %>/auth/login.jsp">Sign In</a>
+            <% } %>
+        </div>
+    </nav>
+</header>
+
+<main class="vp-shell">
+    <% if (vpMsg != null && !vpMsg.isBlank()) { %>
+        <div class="vp-notice vp-notice-ok"><%= esc(vpMsg) %></div>
+    <% } %>
+    <% if (vpErr != null && !vpErr.isBlank()) { %>
+        <div class="vp-notice vp-notice-err"><%= esc(vpErr) %></div>
+    <% } %>
+    <% if (vpReqErr != null) { %>
+        <div class="vp-notice vp-notice-err"><%= esc(vpReqErr) %></div>
+    <% } %>

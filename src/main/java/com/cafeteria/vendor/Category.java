@@ -1,0 +1,35 @@
+package com.cafeteria.vendor;
+
+/**
+ * Canonical Category entity for menu items.
+ * Assigned slice: Member 1 (Vendors &amp; Categories).
+ */
+public class Category {
+
+    private String categoryId;
+    private String categoryName;
+
+    public Category() {
+    }
+
+    public Category(String categoryId, String categoryName) {
+        this.categoryId = categoryId;
+        this.categoryName = categoryName;
+    }
+
+    public String getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(String categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+}
