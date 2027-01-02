@@ -1,23 +1,46 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@include file="../includes/header.jsp"%>
+<%!
+    private String esc(Object value) {
+        if (value == null) return "";
+        return value.toString()
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+%>
+<%
+    Object roleObj = session.getAttribute("role");
+    String role = roleObj == null ? "" : roleObj.toString();
+    boolean signedIn = session.getAttribute("userId") != null;
+%>
+<link rel="stylesheet" href="<%= ctx %>/auth/auth.css">
 
-<div class="card">
-    <span class="badge badge-p1">Phase 1 &bull; branch: edler</span>
-    <h1>Authentication, Registration &amp; OTP Verification</h1>
-    <p><strong>Owner:</strong> Edler Miroslav Edward *</p>
-    <p><strong>Package:</strong> <code>com.cafeteria.auth</code> &bull; <strong>JSP Folder:</strong> <code>webapp/auth/</code></p>
-    <p><strong>SQL:</strong> <code>database/auth_users.sql</code> (shared <code>cafeteria_db.users</code> table)</p>
+<section class="au-shell">
+    <div class="au-card au-card-wide">
+        <div>
+            <p class="au-eyebrow">Account Access</p>
+            <h1 class="au-title">Manage your cafeteria account</h1>
+            <p class="au-subtitle">Sign in to place orders, register a new account, or verify your account code.</p>
+        </div>
 
-    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:0.5rem;">
-        <% if (session.getAttribute("userId") != null) { %>
-            <a class="btn" href="<%= ctx %>/auth/welcome.jsp">Go to Welcome Page</a>
-            <a class="btn" style="background:#475569;" href="<%= ctx %>/auth/logout">Logout</a>
-        <% } else { %>
-            <a class="btn" href="<%= ctx %>/auth/login.jsp">Login</a>
-            <a class="btn" style="background:#059669;" href="<%= ctx %>/auth/register.jsp">Register</a>
-        <% } %>
-        <a class="btn" style="background:#64748b;" href="<%= ctx %>/index.jsp">Back to Home</a>
+        <div class="au-actions">
+            <% if (signedIn) { %>
+                <a class="au-btn au-btn-primary" href="<%= ctx %>/auth/welcome.jsp">My Account</a>
+                <% if ("VENDOR".equalsIgnoreCase(role)) { %>
+                    <a class="au-btn au-btn-secondary" href="<%= ctx %>/vendor/dashboard">Open Vendor Portal</a>
+                <% } else if ("ADMIN".equalsIgnoreCase(role)) { %>
+                    <a class="au-btn au-btn-secondary" href="<%= ctx %>/auth/admin_approvals.jsp">Vendor Approvals</a>
+                <% } %>
+                <a class="au-btn au-btn-secondary" href="<%= ctx %>/auth/logout">Sign Out</a>
+            <% } else { %>
+                <a class="au-btn au-btn-primary" href="<%= ctx %>/auth/login.jsp">Sign In</a>
+                <a class="au-btn au-btn-secondary" href="<%= ctx %>/auth/register.jsp">Register</a>
+                <a class="au-btn au-btn-secondary" href="<%= ctx %>/auth/verify_otp.jsp">Verify OTP</a>
+            <% } %>
+        </div>
     </div>
-</div>
+</section>
 
 <%@include file="../includes/footer.jsp"%>

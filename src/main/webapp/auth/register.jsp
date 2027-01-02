@@ -1,6 +1,5 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@include file="../includes/header.jsp"%>
-
 <%!
     private String esc(Object value) {
         if (value == null) return "";
@@ -11,48 +10,72 @@
                 .replace("\"", "&quot;");
     }
 %>
+<%-- Team Edler note: when role is VENDOR, save users.account_status = 'PENDING' and redirect to /auth/login.jsp?pending=true --%>
+<link rel="stylesheet" href="<%= ctx %>/auth/auth.css">
 
-<div class="card" style="max-width:460px; margin:0 auto;">
-    <span class="badge badge-p1">Cafeteria Order System &bull; Auth</span>
-    <h2>Register New Account</h2>
+<section class="au-shell">
+    <div class="au-card">
+        <div>
+            <p class="au-eyebrow">Campus Dining</p>
+            <h1 class="au-title">Create an account</h1>
+            <p class="au-subtitle">Sign up to order from campus stalls or apply as a stall operator.</p>
+        </div>
 
-    <% if (request.getAttribute("error") != null) { %>
-        <p class="badge badge-err"><%= esc(request.getAttribute("error")) %></p>
-    <% } %>
+        <% if (request.getAttribute("error") != null) { %>
+            <p class="au-notice au-notice-err"><%= esc(request.getAttribute("error")) %></p>
+        <% } %>
 
-    <form action="<%= ctx %>/auth/register" method="post" style="display:flex; flex-direction:column; gap:0.75rem; margin-top:0.5rem;">
-        <label>
-            <strong>Username</strong><br>
-            <input type="text" name="username" required style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
-        </label>
+        <form action="<%= ctx %>/auth/register" method="post" class="au-form">
+            <label class="au-field">
+                <span>Username</span>
+                <input type="text" name="username" class="au-input" required autocomplete="username">
+            </label>
 
-        <label>
-            <strong>Email</strong><br>
-            <input type="email" name="email" required style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
-        </label>
+            <label class="au-field">
+                <span>Email</span>
+                <input type="email" name="email" class="au-input" required autocomplete="email">
+            </label>
 
-        <label>
-            <strong>Phone Number</strong> (optional, for OTP)<br>
-            <input type="text" name="phoneNo" placeholder="e.g. 0123456789" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
-        </label>
+            <label class="au-field">
+                <span>Phone Number (optional)</span>
+                <input type="tel" name="phoneNo" class="au-input" placeholder="e.g. 0123456789" autocomplete="tel">
+            </label>
 
-        <label>
-            <strong>Account Role</strong><br>
-            <select name="role" style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
-                <option value="CUSTOMER" selected>Customer</option>
-                <option value="VENDOR">Vendor / Stall Operator</option>
-            </select>
-        </label>
+            <label class="au-field">
+                <span>Account Type</span>
+                <select id="auRoleSelect" name="role" class="au-select">
+                    <option value="CUSTOMER" selected>Customer</option>
+                    <option value="VENDOR">Vendor / Stall Operator</option>
+                </select>
+            </label>
 
-        <label>
-            <strong>Password</strong><br>
-            <input type="password" name="password" required style="width:100%; padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
-        </label>
+            <p id="auVendorNote" class="au-role-note">
+                Vendor accounts require Cafeteria Admin approval before you can sign in.
+            </p>
 
-        <button type="submit" class="btn" style="border:none; cursor:pointer; background:#059669;">Register</button>
-    </form>
+            <label class="au-field">
+                <span>Password</span>
+                <input type="password" name="password" class="au-input" required autocomplete="new-password">
+            </label>
 
-    <p style="margin-top:0.5rem;">Already have an account? <a href="<%= ctx %>/auth/login.jsp">Login here</a></p>
-</div>
+            <button type="submit" class="au-btn au-btn-primary au-btn-full">Create Account</button>
+        </form>
+
+        <p class="au-foot-link">Already have an account? <a href="<%= ctx %>/auth/login.jsp">Sign in</a></p>
+    </div>
+</section>
+
+<script>
+(function () {
+    var select = document.getElementById("auRoleSelect");
+    var note = document.getElementById("auVendorNote");
+    if (!select || !note) return;
+    function sync() {
+        note.className = select.value === "VENDOR" ? "au-role-note is-visible" : "au-role-note";
+    }
+    select.addEventListener("change", sync);
+    sync();
+})();
+</script>
 
 <%@include file="../includes/footer.jsp"%>
